@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="./support.js"></script>
 </head>
 <body>
 <helmet>
@@ -13,10 +12,51 @@
   html, body { margin: 0; padding: 0; }
   a { color: #6b5a44; text-decoration: underline; }
   a:hover { color: #9c7a3c; }
+
+  /* ---- contact ---- */
+  .ps-contact { width: 100%; max-width: 440px; margin-top: 46px; border-top: 1px solid rgba(201, 180, 140, 0.6); padding-top: 30px; }
+  .ps-contact__trigger { -webkit-appearance: none; appearance: none; background: none; border: 0; border-bottom: 1px solid transparent; cursor: pointer; font-family: 'EB Garamond', Georgia, serif; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: #6b5a44; padding: 0 4px 6px; transition: color 0.25s ease, border-color 0.25s ease; }
+  .ps-contact__trigger:hover { color: #9c7a3c; border-bottom-color: #c9b48c; }
+  .ps-contact__trigger:focus-visible { outline: 1px solid #9c7a3c; outline-offset: 5px; }
+  .ps-contact__panel { overflow: hidden; max-height: 0; opacity: 0; transition: max-height 0.5s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.4s ease; }
+  .ps-contact__panel.is-open { opacity: 1; }
+
+  .ps-form { text-align: left; padding-top: 26px; }
+  .ps-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .ps-field { margin-bottom: 18px; }
+  .ps-field__label { display: block; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #9c7a3c; margin-bottom: 9px; }
+  .ps-field__input { width: 100%; box-sizing: border-box; background: rgba(255, 253, 248, 0.5); border: 1px solid #c9b48c; border-radius: 0; padding: 11px 13px; font-family: 'EB Garamond', Georgia, serif; font-size: 17px; color: #3a2c1e; transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease; }
+  .ps-field__input:focus { outline: none; border-color: #9c7a3c; background: #fffdf8; box-shadow: 0 0 0 1px rgba(156, 122, 60, 0.22); }
+  .ps-field__input--area { resize: vertical; min-height: 104px; line-height: 1.5; }
+  .ps-field__error { display: none; margin: 8px 0 0; font-size: 13px; font-style: italic; color: #9b4a2f; }
+  .ps-field.has-error .ps-field__error { display: block; }
+  .ps-field.has-error .ps-field__input { border-color: #b5704f; }
+
+  .ps-form__actions { display: flex; justify-content: center; margin-top: 4px; }
+  .ps-form__submit { -webkit-appearance: none; appearance: none; cursor: pointer; background: #3a2c1e; color: #f4ecdd; border: 1px solid #3a2c1e; padding: 13px 36px; font-family: 'EB Garamond', Georgia, serif; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; transition: background 0.25s ease, border-color 0.25s ease, opacity 0.25s ease; }
+  .ps-form__submit:hover { background: #9c7a3c; border-color: #9c7a3c; }
+  .ps-form__submit:focus-visible { outline: 1px solid #9c7a3c; outline-offset: 4px; }
+  .ps-form__submit[disabled] { opacity: 0.6; cursor: default; }
+
+  .ps-sent { padding: 30px 0 4px; text-align: center; }
+  .ps-sent:focus { outline: none; }
+  .ps-orn { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 20px; }
+  .ps-orn__line { width: 44px; height: 1px; background: #c9b48c; }
+  .ps-orn__dot { width: 6px; height: 6px; background: #9c7a3c; transform: rotate(45deg); }
+  .ps-sent__title { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 500; font-size: 30px; color: #3a2c1e; margin: 0 0 10px; line-height: 1.15; }
+  .ps-sent__body { font-size: 16px; color: #4a3c2a; line-height: 1.5; margin: 0; }
+
+  @media (max-width: 520px) {
+    .ps-form__row { grid-template-columns: 1fr; gap: 0; }
+    .ps-contact { margin-top: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ps-contact__panel { transition: opacity 0.2s ease; }
+  }
 </style>
 </helmet>
 
-<div style="position: relative; width: 100%; min-height: 100vh; background: #f4ecdd; overflow: hidden; font-family: 'EB Garamond', Georgia, serif; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; padding: 48px 24px;">
+<div style="position: relative; width: 100%; min-height: 100vh; background: #f4ecdd; overflow: hidden; font-family: 'EB Garamond', Georgia, serif; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; padding: 56px 24px 104px;">
 
   <div style="position: absolute; inset: 0; opacity: 0.05; mix-blend-mode: multiply; pointer-events: none; background-image: url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>&quot;);"></div>
 
@@ -41,10 +81,46 @@
 
     <div style="border: 1px solid #c9b48c; padding: 10px 26px; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: #6b5a44;">Coming Soon</div>
 
+    <div class="ps-contact">
+      <button type="button" class="ps-contact__trigger" id="ps-contact-trigger" aria-expanded="false" aria-controls="ps-contact-panel">Contact Us</button>
+
+      <div class="ps-contact__panel" id="ps-contact-panel" hidden>
+        <form class="ps-form" id="ps-form" novalidate>
+          <div class="ps-form__row">
+            <div class="ps-field">
+              <label class="ps-field__label" for="ps-name">Name</label>
+              <input class="ps-field__input" id="ps-name" name="name" type="text" autocomplete="name" data-empty="Please enter your name.">
+              <p class="ps-field__error" aria-live="polite"></p>
+            </div>
+            <div class="ps-field">
+              <label class="ps-field__label" for="ps-email">Email</label>
+              <input class="ps-field__input" id="ps-email" name="email" type="email" autocomplete="email" data-empty="Please enter your email address.">
+              <p class="ps-field__error" aria-live="polite"></p>
+            </div>
+          </div>
+          <div class="ps-field">
+            <label class="ps-field__label" for="ps-message">Message</label>
+            <textarea class="ps-field__input ps-field__input--area" id="ps-message" name="message" rows="4" data-empty="Please tell us how we can help."></textarea>
+            <p class="ps-field__error" aria-live="polite"></p>
+          </div>
+          <div class="ps-form__actions">
+            <button type="submit" class="ps-form__submit"><span class="ps-form__submit-label">Send Message</span></button>
+          </div>
+        </form>
+
+        <div class="ps-sent" id="ps-sent" tabindex="-1" role="status" hidden>
+          <div class="ps-orn" aria-hidden="true"><span class="ps-orn__line"></span><span class="ps-orn__dot"></span><span class="ps-orn__line"></span></div>
+          <p class="ps-sent__title">Thank you<span id="ps-sent-name"></span>.</p>
+          <p class="ps-sent__body">Your message has been sent. We will reply by email.</p>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <div style="position: absolute; bottom: 30px; left: 0; right: 0; display: flex; justify-content: center; font-size: 12px; letter-spacing: 0.08em; color: #a8987a;">© 2026 PrimaStrada Tecnologie. All rights reserved.</div>
 
 </div>
+<script src="/static/js/primastrada.js" defer></script>
 </body>
 </html>
