@@ -28,9 +28,16 @@
   var who = agent.label ? agent.label.toLowerCase() : 'agent';
 
   /* The seeded greeting is server-rendered, so it can't know the provider.
-   * Relabel it here so agent.label stays the single source of truth. */
-  var seeded = log.querySelector('.chat-line .chat-line__who');
-  if (seeded) { seeded.textContent = who; }
+   * Swap its name + separator for the generated ones, so agent.label stays the
+   * single source of truth and both paths render identically. */
+  var seeded = log.querySelector('.chat-line');
+  if (seeded) {
+    var stale = seeded.querySelectorAll('.chat-line__who, .chat-line__sep');
+    for (var i = 0; i < stale.length; i++) {
+      stale[i].parentNode.removeChild(stale[i]);
+    }
+    seeded.insertBefore(labelGroup(who), seeded.firstChild);
+  }
 
   if (tag) {
     tag.textContent = who;
@@ -41,6 +48,123 @@
   var history = [];
   var queue = [];
   var busy = false;
+
+  /* Idle hint over the empty input. Native :placeholder-shown can't be
+   * reached from a sibling, so chat.js keeps .is-empty in sync instead. */
+  var field = input.parentNode;
+  var caret = document.getElementById('agent-caret');
+  var probe = null;
+
+  function syncHint() {
+    if (field && field.classList) {
+      field.classList.toggle('is-empty', input.value === '');
+    }
+  }
+
+  /* Console block cursor.
+   *
+   * The caret is drawn by measuring the text that precedes it rather than
+   * multiplying a fixed character width, so it stays put even when a glyph
+   * falls back to another font (emoji, CJK). Its width is the advance of the
+   * character it is about to overwrite — a space at end of input — which is
+   * how a real terminal block behaves. */
+  if (caret && field && field.classList) {
+    probe = document.createElement('span');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText =
+      'position:absolute;top:-9999px;left:0;visibility:hidden;white-space:pre;' +
+      'pointer-events:none;';
+
+    var cs = global.getComputedStyle(input);
+    probe.style.fontFamily = cs.fontFamily;
+    probe.style.fontSize = cs.fontSize;
+    probe.style.fontWeight = cs.fontWeight;
+    probe.style.fontStyle = cs.fontStyle;
+    probe.style.letterSpacing = cs.letterSpacing;
+
+    document.body.appendChild(probe);
+    field.classList.add('has-caret');
+  }
+
+  function placeCaret() {
+    if (!caret || !probe || !field || !field.classList) { return; }
+
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+
+    /* A text selection has no caret of its own. Bail before measuring so a
+     * mouse drag doesn't force layout on every selectionchange. */
+    if (start === null || start !== end) {
+      field.classList.add('is-selection');
+      return;
+    }
+    field.classList.remove('is-selection');
+
+    probe.textContent = input.value.slice(0, start);
+    var x = probe.getBoundingClientRect().width - input.scrollLeft;
+
+    probe.textContent = input.value.charAt(start) || ' ';
+
+    caret.style.left = x + 'px';
+    caret.style.width = probe.getBoundingClientRect().width + 'px';
+  }
+
+  /* `selectionchange` is the one that matters. The click event fires BEFORE
+   * the browser settles the new caret position, so listening for click alone
+   * leaves the block stranded where the selection used to be.
+   * `selectionEnd`/`setBaseAndExtent` and older engines still get the direct
+   * events as a fallback. */
+  ['input', 'keyup', 'click', 'select', 'focus', 'scroll'].forEach(function (type) {
+    input.addEventListener(type, placeCaret);
+  });
+
+  document.addEventListener('selectionchange', function () {
+    if (document.activeElement === input) { placeCaret(); }
+  });
+
+  global.addEventListener('resize', placeCaret);
+
+  /* IME composition moves the caret unpredictably; hold the block off until
+   * the composition settles. */
+  input.addEventListener('compositionstart', function () {
+    if (field && field.classList) { field.classList.add('is-selection'); }
+  });
+  input.addEventListener('compositionend', function () {
+    placeCaret();
+  });
+
+  /* "mock ›" — the separator is real text (not CSS content) so the boundary
+   * survives copy/paste and shows up in textContent. It's its own flex item
+   * so it always sits tight against the message, while the names stay
+   * left-aligned in a fixed-width column. */
+  function labelNode(name) {
+    var wrap = document.createElement('span');
+    wrap.className = 'chat-line__who';
+    wrap.textContent = name;
+    return wrap;
+  }
+
+  function sepNode() {
+    var sep = document.createElement('span');
+    sep.className = 'chat-line__sep';
+    sep.setAttribute('aria-hidden', 'true');
+    sep.textContent = '›';
+    return sep;
+  }
+
+  /* name + separator as one unit, so the seeded greeting and every generated
+   * line render identically. */
+  function labelGroup(name) {
+    var frag = document.createDocumentFragment();
+    frag.appendChild(labelNode(name));
+    /* Whitespace-only text nodes: flex ignores them for layout (the gap rule
+     * supplies the spacing) but they keep textContent readable —
+     * "mock › hey" instead of "mock›hey". */
+    frag.appendChild(document.createTextNode(' '));
+    frag.appendChild(sepNode());
+    frag.appendChild(document.createTextNode(' '));
+    return frag;
+  }
 
   function atBottom() {
     return log.scrollHeight - log.scrollTop - log.clientHeight < 48;
@@ -55,15 +179,11 @@
     var row = document.createElement('div');
     row.className = 'chat-line chat-line--' + mods;
 
-    var whoEl = document.createElement('span');
-    whoEl.className = 'chat-line__who';
-    whoEl.textContent = label;
-
     var body = document.createElement('span');
     body.className = 'chat-line__text';
     body.textContent = text;
 
-    row.appendChild(whoEl);
+    row.appendChild(labelGroup(label));
     row.appendChild(body);
     log.appendChild(row);
 
@@ -132,8 +252,13 @@
     event.preventDefault();
     var value = input.value;
     input.value = '';
+    syncHint();
     send(value);
   });
+
+  input.addEventListener('input', syncHint);
+  syncHint();
+  placeCaret();
 
   /* Clicking the transcript focuses the input, the way a real terminal does.
    * Uses click (not mousedown) because the log is focusable via tabindex and

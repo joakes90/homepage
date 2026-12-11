@@ -1,13 +1,14 @@
 package handlers
 
 import (
-	"html/template"
 	"net/http"
+
+	"github.com/joakes90/homepage/internal/web"
 )
 
-var privacyTemplate = template.Must(template.ParseFiles("web/templates/privacy.html"))
+var privacyTemplate = web.ParseTemplates("web/templates/privacy.html")
 
- func Privacy(w http.ResponseWriter, r *http.Request) {
+func Privacy(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/privacy" {
 		http.NotFound(w, r)
 		return

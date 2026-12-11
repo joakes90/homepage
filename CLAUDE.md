@@ -20,7 +20,10 @@ Go toolchain in use: go1.26.4.
 
 - `cmd/server/main.go` registers one route per page and mounts `web/static/` under `/static/`. Handlers are `template.Must(template.ParseFiles(...))` at package scope, executed against `nil`.
 - Frontend is frameworkless: hand-written CSS with custom properties, and vanilla ES5-style JS loaded with `defer`. Follow that — no bundler, no npm.
+- Reference static assets in templates as `{{asset "css/style.css"}}`, never a literal `/static/...` path. `web.ParseTemplates` registers the helper, which appends `?v=<mtime>` so an edit can never be masked by a cached stylesheet — that exact staleness once rendered the hero chat panel completely unstyled. The stat runs per render on purpose; caching the version would reintroduce the bug.
 - `web/static/js/crt.js` is a WebGL phosphor overlay; `data-theme` on `<html>` (green/amber) is the theming hook, driven by CSS variables.
+
+Note: handlers parse their templates at package init, so a running `go run` serves stale HTML until restarted.
 
 ## Hero agent chat panel
 

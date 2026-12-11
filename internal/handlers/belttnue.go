@@ -1,11 +1,12 @@
 package handlers
 
- import (
-	 "html/template"
-	 "net/http"
- )
+import (
+	"net/http"
 
-var beltTuneTemplate = template.Must(template.ParseFiles("web/templates/belttune.html"))
+	"github.com/joakes90/homepage/internal/web"
+)
+
+var beltTuneTemplate = web.ParseTemplates("web/templates/belttune.html")
 
 func BeltTune(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/belttune" {

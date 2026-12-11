@@ -1,11 +1,12 @@
 package handlers
 
 import (
-	"html/template"
 	"net/http"
+
+	"github.com/joakes90/homepage/internal/web"
 )
 
-var homeTemplate = template.Must(template.ParseFiles("web/templates/home.html"))
+var homeTemplate = web.ParseTemplates("web/templates/home.html")
 
 func Home(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {

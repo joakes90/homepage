@@ -431,18 +431,27 @@ html.crt-canvas-active .crt::after {
 .chat-line {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 11px;
 }
 
 .chat-line__who {
   flex: none;
-  width: 44px;
+  min-width: 40px;
   padding-top: 2px;
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--fg-dim);
+}
+
+/* Own flex item, so it always lands right against the message no matter how
+ * short or long the speaker name is. */
+.chat-line__sep {
+  flex: none;
+  color: rgba(var(--accent-rgb), 0.55);
+  letter-spacing: 0;
 }
 
 .chat-line__text {
@@ -491,66 +500,145 @@ html.crt-canvas-active .crt::after {
 .terminal__form {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 11px 13px;
   border-top: 1px solid rgba(var(--accent-rgb), 0.18);
   background: rgba(var(--accent-rgb), 0.05);
+  transition: background 160ms ease, border-top-color 160ms ease,
+              box-shadow 160ms ease;
+}
+
+/* Focus reads as "the shell is listening", not as a web form field. */
+.terminal__form:focus-within {
+  border-top-color: rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.09);
+  box-shadow: inset 0 18px 22px -20px rgba(var(--accent-rgb), 0.5);
 }
 
 /* While a reply is in flight the prompt dims, but input stays live. */
 .terminal.is-busy .terminal__prompt {
-  opacity: 0.4;
+  opacity: 0.35;
 }
 
 .terminal__prompt {
+  flex: none;
   color: var(--accent);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1;
+  text-shadow: 0 0 9px rgba(var(--accent-rgb), 0.55);
+  transition: opacity 160ms ease;
   user-select: none;
 }
 
-.terminal__input {
+.terminal__field {
+  position: relative;
   flex: 1;
   min-width: 0;
-  padding: 4px 0;
-  font-family: inherit;
+  /* Shared by the input, the idle hint and the block cursor, so all three
+   * stay on the same baseline and metrics. */
   font-size: 12.5px;
+}
+
+.terminal__input {
+  display: block;
+  width: 100%;
+  padding: 3px 0;
+  font: inherit;
+  line-height: 1.5;
   color: var(--fg-bright);
   background: transparent;
   border: none;
   border-radius: 0;
   outline: none;
   caret-color: var(--accent);
+  text-shadow: 0 0 7px rgba(var(--accent-rgb), 0.18);
   -webkit-appearance: none;
   appearance: none;
 }
 
-.terminal__input::placeholder {
+/* Idle state: dim prompt text with a blinking block cursor, drawn over the
+ * input so an empty field looks like a shell waiting on a keystroke.
+ * Hidden once focused (the real caret takes over) or once typing. */
+.terminal__hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  overflow: hidden;
   color: var(--fg-dim);
+  font: inherit;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Idle: dim prompt text stands in for the empty field. Hidden once focused,
+ * because the block cursor takes over from there. */
+.terminal__field.is-empty:not(:focus-within) .terminal__hint {
   opacity: 1;
 }
 
-.terminal__input:focus::placeholder {
-  opacity: 0.45;
+/* Console block cursor. The native caret can't be shaped from CSS, so
+ * chat.js hides it (but only once it has drawn a replacement — see
+ * .has-caret) and positions this one over the real caret.
+ *
+ * visibility, not opacity, gates it: the blink animation owns opacity and
+ * would otherwise override a static opacity: 0 while unfocused. */
+.terminal__caret {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1ch;
+  height: 1.25em;
+  transform: translateY(-50%);
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.45);
+  visibility: hidden;
+  pointer-events: none;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+.terminal__field:focus-within .terminal__caret {
+  visibility: visible;
+}
+
+/* A text selection has no caret of its own. */
+.terminal__field.is-selection .terminal__caret {
+  visibility: hidden;
+}
+
+/* Only hide the native caret once JS has actually drawn one to replace it. */
+.terminal__field.has-caret .terminal__input {
+  caret-color: transparent;
 }
 
 .terminal__send {
   flex: none;
-  padding: 6px 11px;
+  padding: 5px 10px;
   font-family: inherit;
   font-size: 10px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ink);
-  background: var(--accent);
-  border: none;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--border-strong);
   border-radius: 3px;
   cursor: pointer;
-  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.25);
+  transition: color 140ms ease, background 140ms ease,
+              border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.terminal__send:hover:not(:disabled) {
-  filter: brightness(1.12);
+.terminal__send:hover,
+.terminal__send:focus-visible {
+  color: var(--ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.35);
 }
 
 .terminal__send:focus-visible {
@@ -858,6 +946,7 @@ html.crt-canvas-active .crt::after {
   .dot,
   .dot--warn,
   .cursor,
+  .terminal__caret,
   .chat-ellipsis > span,
   .crt.is-degaussing {
     animation: none;

@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="{{asset "css/style.css"}}">
 </head>
 <body>
   <main class="crt">
@@ -70,17 +70,20 @@
             <div>mount /resume ......... <span class="ok">OK</span></div>
             <div class="terminal__gap"></div>
             <div class="chat-line chat-line--agent">
-              <span class="chat-line__who">agent</span>
-              <span class="chat-line__text">hey — ask me something. responses are canned for now; the model wiring lands later.<span class="cursor"></span></span>
+              <span class="chat-line__who">agent</span> <span class="chat-line__sep" aria-hidden="true">›</span>
+              <span class="chat-line__text">hey — ask me something. responses are canned for now; the model wiring lands later.</span>
             </div>
           </div>
 
           <form class="terminal__form" id="agent-form">
             <label class="visually-hidden" for="agent-input">Message the site agent</label>
             <span class="terminal__prompt" aria-hidden="true">&gt;</span>
-            <input class="terminal__input" id="agent-input" name="message" type="text"
-                   placeholder="ask the agent anything…" autocomplete="off"
-                   spellcheck="false" maxlength="500">
+            <span class="terminal__field">
+              <input class="terminal__input" id="agent-input" name="message" type="text"
+                     autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500">
+              <span class="terminal__hint" aria-hidden="true">ask the agent anything</span>
+              <span class="terminal__caret" id="agent-caret" aria-hidden="true"></span>
+            </span>
             <button class="terminal__send" id="agent-send" type="submit">send</button>
           </form>
         </div>
@@ -172,8 +175,8 @@
     </section>
   </main>
   <canvas id="crt-overlay" aria-hidden="true"></canvas>
-  <script src="/static/js/crt.js" defer></script>
-  <script src="/static/js/agent.js" defer></script>
-  <script src="/static/js/chat.js" defer></script>
+  <script src="{{asset "js/crt.js"}}" defer></script>
+  <script src="{{asset "js/agent.js"}}" defer></script>
+  <script src="{{asset "js/chat.js"}}" defer></script>
 </body>
 </html>
