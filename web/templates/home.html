@@ -52,18 +52,37 @@
         </div>
       </div>
       <div class="hero__panel">
-        <div class="terminal">
-          <div class="terminal__bar"><span class="dot dot--sm"></span>boot.log — /dev/tty0</div>
-          <div class="terminal__body">
+        <!-- data-provider is the swap point: 'mock' returns canned replies,
+             'remote' is where an OpenRouter/Claude-backed route plugs in.
+             See web/static/js/agent.js. -->
+        <div class="terminal" id="agent-terminal" data-provider="mock">
+          <div class="terminal__bar">
+            <span class="dot dot--sm"></span>
+            <span>agent.chat — /dev/tty0</span>
+            <span class="terminal__tag" id="agent-tag">mock</span>
+          </div>
+
+          <div class="terminal__log" id="agent-log" role="log" aria-live="polite" aria-label="Conversation with the site agent" tabindex="0">
             <div>$ boot --profile justin</div>
             <div>loading kernel ........ <span class="ok">OK</span></div>
             <div>fetch projects ........ <span class="ok">4 found</span></div>
             <div>verify credentials .... <span class="ok">OK</span></div>
             <div>mount /resume ......... <span class="ok">OK</span></div>
             <div class="terminal__gap"></div>
-            <div class="terminal__ready">&gt; Coming Soon.</div>
-            <div class="terminal__ready">&gt; ask the agent anything_<span class="cursor"></span></div>
+            <div class="chat-line chat-line--agent">
+              <span class="chat-line__who">agent</span>
+              <span class="chat-line__text">hey — ask me something. responses are canned for now; the model wiring lands later.<span class="cursor"></span></span>
+            </div>
           </div>
+
+          <form class="terminal__form" id="agent-form">
+            <label class="visually-hidden" for="agent-input">Message the site agent</label>
+            <span class="terminal__prompt" aria-hidden="true">&gt;</span>
+            <input class="terminal__input" id="agent-input" name="message" type="text"
+                   placeholder="ask the agent anything…" autocomplete="off"
+                   spellcheck="false" maxlength="500">
+            <button class="terminal__send" id="agent-send" type="submit">send</button>
+          </form>
         </div>
       </div>
     </section>
@@ -154,5 +173,7 @@
   </main>
   <canvas id="crt-overlay" aria-hidden="true"></canvas>
   <script src="/static/js/crt.js" defer></script>
+  <script src="/static/js/agent.js" defer></script>
+  <script src="/static/js/chat.js" defer></script>
 </body>
 </html>

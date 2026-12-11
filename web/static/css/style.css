@@ -366,19 +366,196 @@ html.crt-canvas-active .crt::after {
   letter-spacing: 0.06em;
 }
 
-.terminal__body {
-  padding: 20px 18px;
-  font-size: 12.5px;
-  line-height: 2;
-  color: var(--fg-dim);
-}
-
 .terminal__gap {
   height: 12px;
 }
 
-.terminal__ready {
+/* Agent panel -------------------------------------------------------------
+   Shared with the boot log above it. The scroll region is .terminal__log;
+   .terminal__form is the input row. */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.terminal__tag {
+  margin-left: auto;
+  padding: 1px 7px;
+  border: 1px solid rgba(var(--warn-rgb), 0.45);
+  border-radius: 3px;
+  color: var(--warn);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Applied when a real (non-mock) provider is active. */
+.terminal__tag--live {
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+
+.terminal__log {
+  height: 268px;
+  padding: 20px 18px;
+  overflow-y: auto;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--fg-dim);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.3) transparent;
+}
+
+.terminal__log::-webkit-scrollbar {
+  width: 6px;
+}
+
+.terminal__log::-webkit-scrollbar-thumb {
+  background: rgba(var(--accent-rgb), 0.3);
+  border-radius: 3px;
+}
+
+.terminal__log:focus-visible {
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+}
+
+.chat-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.chat-line__who {
+  flex: none;
+  width: 44px;
+  padding-top: 2px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+
+.chat-line__text {
+  flex: 1;
+  min-width: 0;
   color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-line--user .chat-line__text {
+  color: var(--fg-bright);
+}
+
+.chat-line--user .chat-line__who {
+  color: var(--accent);
+}
+
+/* Errors and other system chatter. */
+.chat-line--sys .chat-line__text {
+  color: var(--warn);
+  font-size: 11.5px;
+}
+
+.chat-line.is-pending .chat-line__text {
+  color: var(--fg-dim);
+}
+
+.chat-ellipsis > span {
+  animation: chatDot 1.2s infinite;
+}
+
+.chat-ellipsis > span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.chat-ellipsis > span:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@keyframes chatDot {
+  0%, 60%, 100% { opacity: 0.25; }
+  30% { opacity: 1; }
+}
+
+.terminal__form {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.18);
+  background: rgba(var(--accent-rgb), 0.05);
+}
+
+/* While a reply is in flight the prompt dims, but input stays live. */
+.terminal.is-busy .terminal__prompt {
+  opacity: 0.4;
+}
+
+.terminal__prompt {
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1;
+  user-select: none;
+}
+
+.terminal__input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--fg-bright);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  caret-color: var(--accent);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.terminal__input::placeholder {
+  color: var(--fg-dim);
+  opacity: 1;
+}
+
+.terminal__input:focus::placeholder {
+  opacity: 0.45;
+}
+
+.terminal__send {
+  flex: none;
+  padding: 6px 11px;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--accent);
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.25);
+}
+
+.terminal__send:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.terminal__send:focus-visible {
+  outline: 1px solid var(--fg-bright);
+  outline-offset: 2px;
 }
 
 /* Previously */
@@ -650,6 +827,10 @@ html.crt-canvas-active .crt::after {
     padding: 24px;
   }
 
+  .terminal__log {
+    height: 224px;
+  }
+
   .previously {
     padding: 24px 24px 0;
   }
@@ -677,6 +858,7 @@ html.crt-canvas-active .crt::after {
   .dot,
   .dot--warn,
   .cursor,
+  .chat-ellipsis > span,
   .crt.is-degaussing {
     animation: none;
   }

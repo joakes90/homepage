@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-This is a very early-stage Go personal homepage/website project (module `github.com/joakes90/homepage`). Currently there is a single entry point at `cmd/server/main.go` with no tests, no build tooling, and no CI configured. `internal/handlers/`, `web/static/`, and `web/templates/layout/` exist as empty scaffold directories for planned code — don't assume they contain conventions to follow yet.
+Go personal homepage/website (module `github.com/joakes90/homepage`). A static-ish site with no build step, no tests, and no CI. `cmd/server/main.go` is the sole entry point; page logic lives in `internal/handlers/` and markup in `web/templates/`.
 
 ## Commands
 
-- Run the server: `go run ./cmd/server` (listens on `:80` — requires privileges to bind that port, or run with elevated permissions)
+- Run the server: `go run ./cmd/server` (listens on `:8282`, or `$PORT` if set)
 - Build: `go build ./...`
 - Format: `gofmt -l .` / `gofmt -w .`
 - Vet: `go vet ./...`
@@ -18,6 +18,19 @@ Go toolchain in use: go1.26.4.
 
 ## Architecture
 
-- `cmd/server/main.go` is the sole binary entry point. It registers a root handler that writes a static welcome string, and mounts `web/static/` as a file server under `/static/`.
-- `web/templates/home.html` is an HTML template that is not yet wired up to any handler — the root route currently returns a hardcoded string rather than rendering this template.
-- `internal/handlers/` is intended to hold HTTP handler logic split out of `main.go` as the project grows, per Go convention (`internal/` restricts import access to this module).
+- `cmd/server/main.go` registers one route per page and mounts `web/static/` under `/static/`. Handlers are `template.Must(template.ParseFiles(...))` at package scope, executed against `nil`.
+- Frontend is frameworkless: hand-written CSS with custom properties, and vanilla ES5-style JS loaded with `defer`. Follow that — no bundler, no npm.
+- `web/static/js/crt.js` is a WebGL phosphor overlay; `data-theme` on `<html>` (green/amber) is the theming hook, driven by CSS variables.
+
+## Hero agent chat panel
+
+The chat UI in the hero on `/` is **interactive but unwired** — it answers from canned data on purpose.
+
+The provider seam is deliberate; keep these two files from knowing about each other:
+
+- `web/static/js/agent.js` — the only file that knows what "the agent" is. Exposes `Agent.create({provider})` returning `{id, label, send(message, history) -> Promise<{text, meta?}>}`. `provider: 'remote'` is a stub that throws on purpose.
+- `web/static/js/chat.js` — DOM only. Renders lines, calls `send()`. Never touches provider details.
+
+To wire a real model (OpenRouter / Anthropic): add a server route that holds the API key and proxies upstream, implement `createRemoteAgent()`, then flip `data-provider="mock"` to `"remote"` on `#agent-terminal` in `web/templates/home.html`. Never put an API key in the browser bundle.
+
+User-typed text is only ever written via `textContent` / `createTextNode` — keep it that way.
