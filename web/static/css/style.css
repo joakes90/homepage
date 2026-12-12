@@ -484,18 +484,27 @@ html.crt-canvas-active .crt::after {
   overflow: hidden;
 }
 
+/* Screenshot frame. Keeps the exact footprint the old "[ APP SCREENSHOT —
+   COMING SOON ]" placeholder occupied, so the card's column rhythm is
+   unchanged; the shot is fitted inside rather than cropping or overflowing. */
 .card__shot {
   height: 300px;
   border-radius: 7px;
-  border: 1px dashed rgba(var(--accent-rgb), 0.28);
-  background: repeating-linear-gradient(135deg, rgba(var(--accent-rgb), 0.08) 0 11px, rgba(var(--accent-rgb), 0.02) 11px 22px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: var(--fg-dim);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  /* Sampled from the screenshot's own background. The source is 1279x900
+     (1.42:1) and the box is wider than that, so `contain` letterboxes the
+     sides — matching this colour makes those bands read as part of the shot
+     instead of as gaps in the frame. */
+  background: #131f17;
   margin-bottom: 24px;
+}
+
+.card__shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .card__badges {
