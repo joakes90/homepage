@@ -15,19 +15,21 @@
  * Reply shape — provider-agnostic on purpose:
  *   { text: string, meta?: object }
  *
+ * send() takes an optional third argument, opts, currently:
+ *   { onToken: function (chunkString) }
+ * Providers that stream call onToken as text arrives and still resolve the
+ * Promise once with the full text, so non-streaming providers keep working
+ * unchanged. chat.js uses onToken to type the answer out live.
+ *
  * ---------------------------------------------------------------------------
- * Wiring up a real model later (OpenRouter / Anthropic), roughly:
+ * How the remote provider is wired (done — kept here as the map):
  *
- *   1. Add a server route (e.g. POST /api/agent in internal/handlers/) that
- *      holds the API key and forwards the conversation upstream. Do NOT put
- *      a key in this bundle — this file ships to the browser.
- *   2. Point createRemoteAgent() at that route instead of throwing.
- *   3. Flip data-provider="mock" to data-provider="remote" on #agent-terminal
- *      in web/templates/home.html. Done.
+ *   Browser  ->  POST /api/chat  ->  Go handler  ->  OpenRouter
  *
- * Streaming: if you later want token-by-token output, give send() an optional
- * onToken callback in handlers and have chat.js append to the pending line as
- * tokens arrive. Promise<Reply> stays valid for non-streaming providers.
+ * The API key, the model name and the system prompt all live server-side in
+ * internal/agent/. This bundle receives neither the key nor the prompt, and
+ * never contacts OpenRouter directly — the browser only ever talks to our own
+ * origin, which is what keeps both out of reach of anyone reading the page.
  * ---------------------------------------------------------------------------
  */
 (function (global) {
@@ -141,19 +143,160 @@
   }
 
   /* ---------------------------------------------------------------------
-   * Remote provider — deliberately unimplemented.
+   * Remote provider
    *
-   * The stub exists so the shape is documented and so wiring it up early
-   * fails loudly instead of silently returning nothing. When the server route
-   * lands, replace the throw with a fetch to it.
+   * Streams from our own /api/chat route. The route holds the OpenRouter key
+   * and the system prompt; nothing here knows either. Responses arrive as
+   * Server-Sent Events (see internal/handlers/chat.go for the event shapes).
    * ------------------------------------------------------------------- */
 
+  /* Human-readable messages for the statuses the server can return.
+   * Kept generic on purpose — the server sends a generic body too, so there
+   * is no internal detail to leak here either. */
+  var STATUS_MESSAGES = {
+    429: 'too many requests — give it a minute and try again.',
+    503: 'the agent is not configured on this server.',
+    400: 'that message was rejected — try something shorter.'
+  };
+
+  /* Pull role/content pairs off the history chat.js keeps, keeping only the
+   * two roles the server accepts. The server validates this again; doing it
+   * here just avoids sending a request we know will be a 400. */
+  function toWire(message, history) {
+    var out = [];
+    var list = history || [];
+
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (!m || typeof m.content !== 'string') { continue; }
+      if (m.role !== 'user' && m.role !== 'assistant') { continue; }
+      out.push({ role: m.role, content: m.content });
+    }
+
+    out.push({ role: 'user', content: message });
+    return out;
+  }
+
+  /* Parse one SSE block (the text between blank lines) into an
+   * onEvent(event, payload) call. The payload is JSON, which is why newlines
+   * in the model's text cannot break the framing. */
+  function parseSSEBlock(block, onEvent) {
+    var name = 'message';
+    var data = '';
+    var lines = block.split('\n');
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (line.indexOf('event:') === 0) {
+        name = line.slice(6).trim();
+      } else if (line.indexOf('data:') === 0) {
+        data += line.slice(5).trim();
+      }
+    }
+
+    if (!data) { return; }
+
+    var payload;
+    try {
+      payload = JSON.parse(data);
+    } catch (e) {
+      return; /* skip a frame we cannot read */
+    }
+    onEvent(name, payload);
+  }
+
+  /* Consume a fetch body as SSE. Events are separated by a blank line; what
+   * follows the last one is an incomplete frame and stays buffered until more
+   * bytes arrive. */
+  function readSSE(response, onEvent) {
+    var reader = response.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = '';
+
+    function pump() {
+      return reader.read().then(function (result) {
+        if (result.done) { return; }
+
+        buffer += decoder.decode(result.value, { stream: true });
+
+        var blocks = buffer.split('\n\n');
+        buffer = blocks.pop(); /* keep the trailing partial frame */
+
+        for (var i = 0; i < blocks.length; i++) {
+          parseSSEBlock(blocks[i], onEvent);
+        }
+        return pump();
+      });
+    }
+
+    return pump();
+  }
+
   function createRemoteAgent(config) {
-    throw new Error(
-      'agent: createRemoteAgent is not implemented yet. ' +
-      'Add a server route and return its response here. Config: ' +
-      JSON.stringify(config || {})
-    );
+    var cfg = config || {};
+    var endpoint = cfg.endpoint || '/api/chat';
+
+    return {
+      id: 'remote',
+      label: cfg.label || 'agent',
+
+      send: function (message, history, opts) {
+        var onToken = opts && opts.onToken;
+        var text = '';
+        var finished = false;
+        var failure = null;
+
+        return fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ messages: toWire(message, history) })
+        }).then(function (response) {
+          if (!response.ok) {
+            var msg = STATUS_MESSAGES[response.status] ||
+                      'the agent could not answer (HTTP ' + response.status + ').';
+            throw new Error(msg);
+          }
+          if (!response.body) {
+            throw new Error('this browser cannot stream the response.');
+          }
+
+          return readSSE(response, function (event, payload) {
+            if (event === 'delta') {
+              if (payload && typeof payload.text === 'string') {
+                text += payload.text;
+                if (onToken) { onToken(payload.text); }
+              }
+              return;
+            }
+            if (event === 'error') {
+              /* Generic message from the server; `partial` says whether some
+               * of the answer already reached us. */
+              failure = new Error((payload && payload.message) || 'the agent failed.');
+              failure.partial = !!(payload && payload.partial);
+              return;
+            }
+            if (event === 'done') {
+              finished = true;
+            }
+          });
+        }).then(function () {
+          if (failure) {
+            /* Keep whatever streamed before the break rather than throwing
+             * it away — a half answer the user can see beats a blank panel,
+             * as long as it is visibly marked as incomplete. */
+            if (text) {
+              return { text: text + '\n\n[' + failure.message + ']', meta: { partial: true } };
+            }
+            throw failure;
+          }
+          if (!finished && !text) {
+            throw new Error('the agent returned nothing.');
+          }
+          return { text: text, meta: { provider: 'remote' } };
+        });
+      }
+    };
   }
 
   /* ---------------------------------------------------------------------
@@ -174,6 +317,7 @@
 
   global.Agent = {
     create: createAgent,
-    createMock: createMockAgent
+    createMock: createMockAgent,
+    createRemote: createRemoteAgent
   };
 }(window));

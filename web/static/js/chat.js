@@ -217,30 +217,68 @@
     run(text);
   }
 
+  /* "working…" placeholder, replaced by the first token that arrives. */
+  function showWorking(body) {
+    body.textContent = 'working';
+    var dots = document.createElement('span');
+    dots.className = 'chat-ellipsis';
+    for (var i = 0; i < 3; i++) {
+      dots.appendChild(document.createElement('span')).textContent = '.';
+    }
+    body.appendChild(dots);
+  }
+
   function run(text) {
     var stick = atBottom();
     history.push({ role: 'user', content: text });
 
     var pending = line('agent is-pending', who, '');
-    pending.body.appendChild(document.createTextNode('working'));
-    var dots = document.createElement('span');
-    dots.className = 'chat-ellipsis';
-    dots.appendChild(document.createElement('span')).textContent = '.';
-    dots.appendChild(document.createElement('span')).textContent = '.';
-    dots.appendChild(document.createElement('span')).textContent = '.';
-    pending.body.appendChild(dots);
+    showWorking(pending.body);
 
     setBusy(true);
     if (stick) { scrollToBottom(); }
 
-    agent.send(text, history.slice(0, -1)).then(function (reply) {
-      var replyText = (reply && reply.text) || '\u2026';
-      pending.row.parentNode.removeChild(pending.row);
-      line('agent', who, replyText);
+    /* Tokens are typed into the pending row as they arrive. Assignment goes
+     * through textContent only — model output is untrusted and must never be
+     * parsed as markup. */
+    var streamed = '';
+    var started = false;
+
+    agent.send(text, history.slice(0, -1), {
+      onToken: function (chunk) {
+        if (!started) {
+          started = true;
+          /* Clearing textContent drops the placeholder's child nodes. */
+          pending.body.textContent = '';
+        }
+        streamed += chunk;
+        pending.body.textContent = streamed;
+        if (stick) { scrollToBottom(); }
+      }
+    }).then(function (reply) {
+      var replyText = (reply && reply.text) || streamed || '\u2026';
+
+      if (started) {
+        /* Already rendered into the pending row token by token — settle it in
+         * place instead of removing and re-adding the line, which would flash
+         * and could scroll-jump. */
+        pending.body.textContent = replyText;
+        pending.row.classList.remove('is-pending');
+      } else {
+        pending.row.parentNode.removeChild(pending.row);
+        line('agent', who, replyText);
+      }
       history.push({ role: 'assistant', content: replyText });
     }).catch(function (err) {
-      pending.row.parentNode.removeChild(pending.row);
-      line('sys', 'err', 'agent failed: ' + (err && err.message ? err.message : err));
+      var msg = 'agent failed: ' + (err && err.message ? err.message : err);
+      if (started) {
+        /* Keep the partial answer visible and mark the break. */
+        pending.body.textContent = streamed + '\n\n' + msg;
+        pending.row.classList.remove('is-pending');
+      } else {
+        pending.row.parentNode.removeChild(pending.row);
+        line('sys', 'err', msg);
+      }
     }).then(function () {
       setBusy(false);
       scrollToBottom();

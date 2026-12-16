@@ -14,6 +14,10 @@ func main() {
 	http.HandleFunc("/privacy", handlers.Privacy)
 	http.HandleFunc("/primastrada", handlers.PrimaStrada)
 
+	// Streams the agent's answer. Holds the OpenRouter key server-side; the
+	// browser never sees it. See internal/handlers/chat.go.
+	http.HandleFunc("/api/chat", handlers.Chat)
+
 	fs := http.FileServer(http.Dir("web/static/"))
 	http.Handle("/static/", http.StripPrefix("/static/", fs))
 
