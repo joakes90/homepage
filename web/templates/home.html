@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="{{asset "css/style.css"}}">
 </head>
 <body>
   <main class="crt">
@@ -52,18 +52,42 @@
         </div>
       </div>
       <div class="hero__panel">
-        <div class="terminal">
-          <div class="terminal__bar"><span class="dot dot--sm"></span>boot.log — /dev/tty0</div>
-          <div class="terminal__body">
+        <!-- data-provider is the swap point: 'mock' returns canned replies,
+             'remote' streams from the server-side /api/chat route, which
+             holds the OpenRouter key. home.go picks based on whether a key
+             is configured, so a keyless checkout still renders a working
+             panel. See web/static/js/agent.js. -->
+        <div class="terminal" id="agent-terminal" data-provider="{{if .AgentRemote}}remote{{else}}mock{{end}}">
+          <div class="terminal__bar">
+            <span class="dot dot--sm"></span>
+            <span>agent.chat — /dev/tty0</span>
+            <span class="terminal__tag" id="agent-tag">mock</span>
+          </div>
+
+          <div class="terminal__log" id="agent-log" role="log" aria-live="polite" aria-label="Conversation with the site agent" tabindex="0">
             <div>$ boot --profile justin</div>
             <div>loading kernel ........ <span class="ok">OK</span></div>
             <div>fetch projects ........ <span class="ok">4 found</span></div>
             <div>verify credentials .... <span class="ok">OK</span></div>
             <div>mount /resume ......... <span class="ok">OK</span></div>
             <div class="terminal__gap"></div>
-            <div class="terminal__ready">&gt; Coming Soon.</div>
-            <div class="terminal__ready">&gt; ask the agent anything_<span class="cursor"></span></div>
+            <div class="chat-line chat-line--agent">
+              <span class="chat-line__who">agent</span> <span class="chat-line__sep" aria-hidden="true">›</span>
+              <span class="chat-line__text">{{if .AgentRemote}}hey — ask me something.{{else}}hey — ask me something. responses are canned for now; the model wiring lands later.{{end}}</span>
+            </div>
           </div>
+
+          <form class="terminal__form" id="agent-form">
+            <label class="visually-hidden" for="agent-input">Message the site agent</label>
+            <span class="terminal__prompt" aria-hidden="true">&gt;</span>
+            <span class="terminal__field">
+              <input class="terminal__input" id="agent-input" name="message" type="text"
+                     autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500">
+              <span class="terminal__hint" aria-hidden="true">ask the agent anything</span>
+              <span class="terminal__caret" id="agent-caret" aria-hidden="true"></span>
+            </span>
+            <button class="terminal__send" id="agent-send" type="submit">send</button>
+          </form>
         </div>
       </div>
     </section>
@@ -155,6 +179,8 @@
     </section>
   </main>
   <canvas id="crt-overlay" aria-hidden="true"></canvas>
-  <script src="/static/js/crt.js" defer></script>
+  <script src="{{asset "js/crt.js"}}" defer></script>
+  <script src="{{asset "js/agent.js"}}" defer></script>
+  <script src="{{asset "js/chat.js"}}" defer></script>
 </body>
 </html>

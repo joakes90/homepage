@@ -1,13 +1,14 @@
 package handlers
 
 import (
-	"html/template"
 	"net/http"
+
+	"github.com/joakes90/homepage/internal/web"
 )
 
-var primaStradaTemplate = template.Must(template.ParseFiles("web/templates/primastrada.html"))
+var primaStradaTemplate = web.ParseTemplates("web/templates/primastrada.html")
 
- func PrimaStrada(w http.ResponseWriter, r *http.Request) {
+func PrimaStrada(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/primastrada" {
 		http.NotFound(w, r)
 		return

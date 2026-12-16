@@ -30,3 +30,16 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Agent system prompt.
+#
+# Deliberately untracked: the prompt is never sent to the browser, but keeping
+# it out of the repo also keeps it out of git history, where a later
+# "remove it" commit would not actually remove it. The committed
+# agent-prompt.example.txt documents the format; copy it and fill it in.
+configs/agent-prompt.txt
+
+# Compiled server binary. Build output, not source — regenerate with:
+#     go build -o server ./cmd/server
+# or just run it in place with `go run ./cmd/server`.
+/server
